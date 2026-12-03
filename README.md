@@ -1,6 +1,6 @@
 # Deadlock Tourney Seeder
 
-A Streamlit frontend and FastAPI backend for balancing teams in custom *Deadlock* matches.
+A React frontend and FastAPI backend for balancing teams in custom *Deadlock* matches.
 
 <p align="left">
   <img src="https://cdn2.steamgriddb.com/logo/d1555a36e55c44c60ba4dfb6b4485b82.png" alt="Deadlock Tourney Seeder Logo" width="180"/>
@@ -36,9 +36,13 @@ STATLOCKER_API_KEY=your-statlocker-api-key
 
 Do not commit `.env` or share your API key. Without a key, or if the profile request fails, Steam-linked players are seeded as unranked.
 
+### Configure browser API access
+
+The backend allows requests from `http://localhost:5173` by default. When hosting the frontend elsewhere, set the backend's `FRONTEND_ORIGINS` environment variable to the frontend origin, such as `https://tournament.example.com`. Multiple origins can be comma-separated.
+
 ### Start both services on Windows
 
-Run `start_app.bat` from the repository root. It uses Python from the `py -3.13` launcher or `python` command if available; otherwise, it downloads and installs the official Python 3.13 installer for the current user. It creates the project virtual environment if needed, installs the requirements, then opens the backend and frontend in separate windows. Any path changes apply only to the launcher and its child windows.
+Run `start_app.bat` from the repository root. It uses Python from the `py -3.13` launcher or `python` command if available; otherwise, it downloads and installs the official Python 3.13 installer for the current user. It creates the project virtual environment if needed, installs the Python requirements, checks that npm is available, installs the React frontend dependencies if needed, then opens the backend and frontend in separate windows. Any path changes apply only to the launcher and its child windows.
 
 The script needs an internet connection when Python or project dependencies need to be downloaded.
 
@@ -58,23 +62,14 @@ source .venv/bin/activate
 python -m uvicorn backend.src.handlers.lambda_handler:app --reload
 ```
 
-In a second terminal, activate the environment, set the backend URL, and start the Streamlit frontend:
+In a second terminal, install the React frontend dependencies and start the Vite development server:
 
 ```powershell
-.venv\Scripts\Activate.ps1
-$env:DEADLOCK_SEEDER_API_URL = "http://127.0.0.1:8000"
-python -m streamlit run frontend/legacy_streamlit_app.py
+npm --prefix frontend ci
+npm --prefix frontend run dev
 ```
 
-On macOS or Linux:
-
-```sh
-source .venv/bin/activate
-export DEADLOCK_SEEDER_API_URL="http://127.0.0.1:8000"
-python -m streamlit run frontend/legacy_streamlit_app.py
-```
-
-Open the Streamlit URL shown in the terminal (usually `http://localhost:8501`).
+Open the Vite URL shown in the terminal (usually `http://localhost:5173`). The React frontend requires Node.js and npm.
 
 ## API
 
@@ -89,4 +84,4 @@ The FastAPI backend exposes `GET /` as a health check and `POST /seed` for team 
 }
 ```
 
-The response contains `status: "success"` and `data` with `team_A` and `team_B`. Set `DEADLOCK_SEEDER_API_URL` to the deployed backend base URL before starting Streamlit; include any API Gateway stage, but do not append `/seed`.
+The response contains `status: "success"` and `data` with `team_A` and `team_B`.

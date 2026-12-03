@@ -1,5 +1,5 @@
 import random
-import backend.src.core.seeder as seeder
+import backend.src.core.legacy.deadlock_api_seeder as deadlock_api_seeder
 
 SAMPLE_NAMES = [
     "Viper", "Ghost", "Blitz", "Rogue", 
@@ -7,7 +7,7 @@ SAMPLE_NAMES = [
     "Shade", "Nexus", "Saber", "Talon"
 ]
 
-RANKS = list(seeder.RANK_MMR_MAPPING.keys())
+RANKS = list(deadlock_api_seeder.RANK_MMR_MAPPING.keys())
 
 def generate_random_players(num_players=12):
     players = []
@@ -28,7 +28,7 @@ def generate_random_players(num_players=12):
 
 def main():
     mock_players = generate_random_players(12)
-    teams = seeder.generate_teams(mock_players)
+    teams = deadlock_api_seeder.generate_teams(mock_players)
 
     print(f"Team A")
     for player in teams.get("team_A"):
