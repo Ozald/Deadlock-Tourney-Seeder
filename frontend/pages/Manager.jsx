@@ -14,7 +14,7 @@ function Manager() {
         inputPlayer, updateInputPlayer,
         handleSignIn, handleSignOut,
         handleManualPlayerAdd,
-        handleOpenMatchModal, handlePlayerCountChange, handleGenerateMatch,
+        handleOpenMatchModal, handlePlayerCountChange, handleExcludedPlayerToggle, handleGenerateMatch,
         handleQueueClear, handlePlayCountIncrement, handleRemovePlayerFromQueue,
         ActiveModal, AuthState, MatchGenerationState, QueueState
     } = useManagerStore();
@@ -72,6 +72,7 @@ function Manager() {
                     matchGenerationState={MatchGenerationState}
                     queueState={QueueState}
                     onPlayerCountChange={handlePlayerCountChange}
+                    onExcludedPlayerToggle={handleExcludedPlayerToggle}
                     onGenerateMatch={handleGenerateMatch}
                     onPlayCountIncrement={handlePlayCountIncrement}
                 />

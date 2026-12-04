@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Modal from './Modal';
 
 function MatchGenerator({
@@ -8,53 +9,100 @@ function MatchGenerator({
     matchGenerationState,
     queueState,
     onPlayerCountChange,
+    onExcludedPlayerToggle,
     onGenerateMatch,
     onPlayCountIncrement,
 }) {
+    const [playerSearch, setPlayerSearch] = useState('');
+
+    const availablePlayers = queue.players.filter(
+        (player) => !match.excludedAccountIds.includes(player.account_id)
+    );
+    const filteredPlayers = queue.players.filter((player) => (
+        player.username.toLowerCase().includes(playerSearch.trim().toLowerCase())
+    ));
+    const isGenerating = match.state === matchGenerationState.GENERATING
+        || match.state === matchGenerationState.REQUESTING;
+
     return (
         <Modal
             isOpen={isOpen}
             onClose={onClose}
         >
+
+            {/* Match generation controls */}
             <h2>Generate a Match</h2>
             <label>
                 Number of players
                 <select
                     value={match.selectedPlayerCount}
                     onChange={(event) => onPlayerCountChange(Number(event.target.value))}
-                    disabled={match.state === matchGenerationState.GENERATING
-                        || match.state === matchGenerationState.REQUESTING}
+                    disabled={isGenerating}
                 >
                     {[4, 6, 8, 10, 12].map((count) => (
-                        <option key={count} value={count} disabled={count > queue.players.length}>
+                        <option key={count} value={count} disabled={count > availablePlayers.length}>
                             {count} players
                         </option>
                     ))}
                 </select>
             </label>
-            <p>Select the top players in the queue, ordered by times played.</p>
-            {queue.players.length < 4 && (
-                <p role="status">At least 4 players are required to generate a match.</p>
+
+            {/* Search bar for players so you can exclude them from match generation */}
+            <p>{availablePlayers.length} of {queue.players.length} players available</p>
+            <details className="match-exclusion">
+                <summary>Exclude players ({match.excludedAccountIds.length})</summary>
+                <fieldset disabled={isGenerating}>
+                    <label>
+                        Search players
+                        <input
+                            type="search"
+                            value={playerSearch}
+                            onChange={(event) => setPlayerSearch(event.target.value)}
+                        />
+                    </label>
+                    {filteredPlayers.length === 0 ? (
+                        <p>No players match your search.</p>
+                    ) : (
+                        <ul className="match-player-list">
+                            {filteredPlayers.map((player) => (
+                                <li key={player.account_id}>
+                                    <label>
+                                        <input
+                                            type="checkbox"
+                                            checked={match.excludedAccountIds.includes(player.account_id)}
+                                            onChange={() => onExcludedPlayerToggle(player.account_id)}
+                                        />
+                                        <span>{player.username}</span>
+                                    </label>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </fieldset>
+            </details>
+
+            {availablePlayers.length < 4 && (
+                <p role="status">At least 4 available players are required to generate a match.</p>
             )}
+                
             {match.state === matchGenerationState.GENERATING && (
                 <p role="status">Processing the generated teams...</p>
             )}
             {match.state === matchGenerationState.REQUESTING && (
                 <p role="status">Requesting match generation...</p>
             )}
+
             {match.errorMessage && <p role="alert">{match.errorMessage}</p>}
             <button
                 type="button"
                 onClick={onGenerateMatch}
-                disabled={match.state === matchGenerationState.GENERATING
-                    || match.state === matchGenerationState.REQUESTING
-                    || queue.players.length < match.selectedPlayerCount}
+                disabled={isGenerating || availablePlayers.length < match.selectedPlayerCount}
             >
-                {match.state === matchGenerationState.GENERATING
-                    || match.state === matchGenerationState.REQUESTING
-                    ? 'Generating...'
-                    : 'Generate match'}
+                {isGenerating ? 'Generating...'
+                    : match.state === matchGenerationState.GENERATED ? 'Regenerate match' : 'Generate match'}
             </button>
+
+            {/* Display generated match teams */}
             {match.generatedMatch && (
                 <div className="match-teams">
                     <section>
@@ -82,6 +130,8 @@ function MatchGenerator({
                     <p>Team difference: {match.generatedMatch.diff}</p>
                 </div>
             )}
+
+            {/* Additional controls for the generated match */}
             {match.state === matchGenerationState.GENERATED && match.generatedMatch && (
                 <button
                     type="button"
@@ -93,9 +143,6 @@ function MatchGenerator({
                         : 'Move participants to the back of the queue'}
                 </button>
             )}
-            <button type="button" onClick={onClose}>
-                Close
-            </button>
         </Modal>
     )
 }

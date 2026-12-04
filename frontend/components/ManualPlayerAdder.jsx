@@ -22,7 +22,10 @@ function ManualPlayerAdder({ isOpen, onClose, inputPlayer, onInputPlayerChange, 
                         required
                     />
                 </label>
-                <p id="account-id-help">Enter the player’s numeric 32-bit account ID, not their SteamID64.</p>
+                <p id="account-id-help">
+                    Enter the player's numeric 32-bit account ID, not their SteamID64.
+                    This is equivalent to their friend code.
+                </p>
                 <button type="submit" disabled={inputPlayer.isAddingPlayer}>
                     {inputPlayer.isAddingPlayer ? 'Adding player...' : 'Add player'}
                 </button>

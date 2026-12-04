@@ -50,6 +50,7 @@ export function useManagerStore() {
     const [match, setMatch] = useState({
         state: MatchGenerationState.SETUP,
         selectedPlayerCount: 4,
+        excludedAccountIds: [],
         generatedMatch: null,
         errorMessage: '',
     });
@@ -266,6 +267,7 @@ export function useManagerStore() {
         updateMatch('errorMessage', '');
         updateMatch('state', MatchGenerationState.SETUP);
         updateMatch('selectedPlayerCount', 4);
+        updateMatch('excludedAccountIds', []);
 
         if (queue.players.length === 0) {
             updateMatch('errorMessage', 'The queue is empty. Add players before generating a match.');
@@ -279,18 +281,36 @@ export function useManagerStore() {
         updateMatch('state', MatchGenerationState.SETUP);
     }
 
+    function handleExcludedPlayerToggle(accountId) {
+        setMatch((currentMatch) => {
+            const isExcluded = currentMatch.excludedAccountIds.includes(accountId);
+            return {
+                ...currentMatch,
+                excludedAccountIds: isExcluded
+                    ? currentMatch.excludedAccountIds.filter((excludedId) => excludedId !== accountId)
+                    : [...currentMatch.excludedAccountIds, accountId],
+                generatedMatch: null,
+                errorMessage: '',
+                state: MatchGenerationState.SETUP,
+            };
+        });
+    }
+
     async function handleGenerateMatch() {
         updateMatch('generatedMatch', null);
         updateMatch('errorMessage', '');
         updateMatch('state', MatchGenerationState.SETUP);
 
-        if (queue.players.length < match.selectedPlayerCount) {
-            updateMatch('errorMessage', `Add at least ${match.selectedPlayerCount} players to the queue before generating a match.`);
+        const availablePlayers = queue.players.filter(
+            (player) => !match.excludedAccountIds.includes(player.account_id)
+        );
+        if (availablePlayers.length < match.selectedPlayerCount) {
+            updateMatch('errorMessage', `At least ${match.selectedPlayerCount} available players are required to generate a match.`);
             return;
         }
 
         try {
-            const playerList = queue.players.slice(0, match.selectedPlayerCount);
+            const playerList = availablePlayers.slice(0, match.selectedPlayerCount);
             updateMatch('state', MatchGenerationState.REQUESTING);
 
             const response = await fetch(MATCH_GENERATION_URL, {
@@ -455,7 +475,7 @@ export function useManagerStore() {
         inputPlayer, updateInputPlayer,
         handleSignIn, handleSignOut,
         handleManualPlayerAdd,
-        handleOpenMatchModal, handlePlayerCountChange, handleGenerateMatch,
+        handleOpenMatchModal, handlePlayerCountChange, handleExcludedPlayerToggle, handleGenerateMatch,
         handleQueueClear, handlePlayCountIncrement, handleRemovePlayerFromQueue,
         ActiveModal, AuthState, MatchGenerationState, QueueState
     }
