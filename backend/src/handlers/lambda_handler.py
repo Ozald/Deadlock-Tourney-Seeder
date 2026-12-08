@@ -4,6 +4,7 @@ import os
 import datetime
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from mangum import Mangum
 
@@ -14,6 +15,23 @@ import backend.src.core.statlocker_handler as statlocker
 from supabase import create_client, Client
 
 app = FastAPI(title="Deadlock Tourney Seeder API")
+frontend_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=frontend_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+def registration_is_enabled() -> bool:
+    disabled_values = {"0", "false", "no", "off"}
+    return os.getenv("REGISTRATION_ENABLED", "true").strip().lower() not in disabled_values
+
 
 @app.get("/")
 def read_root():
@@ -21,6 +39,9 @@ def read_root():
 
 @app.get("/auth/callback")
 def steam_callback(request: Request):
+    if not registration_is_enabled():
+        raise HTTPException(status_code=403, detail="Registration is currently disabled.")
+
     url: str = os.getenv("SUPABASE_URL", "")
     key: str = os.getenv("SUPABASE_KEY", "")
     supabase: Client = create_client(url, key)
@@ -29,6 +50,10 @@ def steam_callback(request: Request):
 
     params["openid.mode"] = "check_authentication"
     response = requests.post("https://steamcommunity.com/openid/login", data=params)
+    frontend_url = (
+        os.getenv("FRONTEND_URL", "http://localhost:5173").strip().rstrip("/")
+        or "http://localhost:5173"
+    )
 
     if "is_valid:true" in response.text:
         claimed_id = params.get("openid.claimed_id", "")
@@ -53,10 +78,10 @@ def steam_callback(request: Request):
             except Exception as e:
                 return {"error": str(e)}, 500
 
-            frontend_url = f"http://localhost:5173/register?success=true&steam_id={steam_id}"
-            return RedirectResponse(url=frontend_url, status_code=302)
+            register_url = f"{frontend_url}/register?success=true&steam_id={steam_id}"
+            return RedirectResponse(url=register_url, status_code=302)
         
-    failed_url = f"http://localhost:5173/register?success=false"
+    failed_url = f"{frontend_url}/register?success=false"
     return RedirectResponse(url=failed_url, status_code=302)
 
 @app.post("/manager/player-profile")

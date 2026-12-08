@@ -3,11 +3,8 @@
   --text-h: #1d2630;
   --bg: #f4f2ec;
   --border: #d9d4ca;
-  --code-bg: #ebe7de;
   --accent: #b87535;
-  --accent-bg: rgba(184, 117, 53, 0.12);
   --accent-border: rgba(184, 117, 53, 0.5);
-  --social-bg: #ebe8e0;
   --queue-card-bg: #fcfbf7;
   --queue-card-border: #d8d1c5;
   --queue-top-player-bg: rgba(184, 117, 53, 0.24);
@@ -18,7 +15,6 @@
 
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
@@ -44,11 +40,8 @@
     --text-h: #f0eee7;
     --bg: #171f27;
     --border: #37434b;
-    --code-bg: #222d36;
     --accent: #e5ad61;
-    --accent-bg: rgba(229, 173, 97, 0.14);
     --accent-border: rgba(229, 173, 97, 0.52);
-    --social-bg: #232f38;
     --queue-card-bg: #222e37;
     --queue-card-border: #3b4a53;
     --queue-top-player-bg: rgba(229, 173, 97, 0.2);
@@ -58,9 +51,6 @@
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
   }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
 }
 
 body {
@@ -403,19 +393,4 @@ h2 {
 }
 p {
   margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }

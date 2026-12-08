@@ -1,16 +1,54 @@
-# React + Vite
+# Deadlock Tourney Seeder frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React application for player registration, queue display, and tournament
+management.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Install dependencies and start the Vite development server:
 
-## React Compiler
+```powershell
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend/.env` to
+connect the Supabase-backed manager and queue views.
+Set `VITE_API_BASE_URL` to the backend origin when using a backend other than
+the current AWS Lambda endpoint. These `VITE_` values are included in the
+public browser bundle; do not put server secrets in them.
 
-## Expanding the Oxlint configuration
+Registration is enabled by default. To disable the registration page, set
+`VITE_REGISTRATION_ENABLED=false` in `frontend/.env` and rebuild/restart the
+frontend. Also set `REGISTRATION_ENABLED=false` in the backend environment to
+reject direct requests to the Steam callback. Set both variables to `true` or
+remove both settings to re-enable registration.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Checks
+
+```powershell
+npm run lint
+npm run build
+```
+
+## Source layout
+
+- `src/assets/` — frontend images
+- `src/components/` — shared UI components
+- `src/hooks/` — application state hooks
+- `src/pages/` — routed pages
+- `src/services/` — external service clients
+- `src/styles/` — application stylesheets
+
+## Hosting
+
+Deploy this directory as a Vite static site with `npm run build` and `dist` as
+the output directory. Both Netlify (`public/_redirects`) and Vercel
+(`vercel.json`) SPA fallbacks are included for React Router routes.
+
+The FastAPI backend must be deployed separately. Set its `FRONTEND_URL` to the
+public frontend origin and `FRONTEND_ORIGINS` to the allowed browser origin(s),
+comma-separated. Also configure the backend's `SUPABASE_URL`, `SUPABASE_KEY`,
+`STATLOCKER_API_KEY`, `MANAGER_USER_ID`, and `REGISTRATION_ENABLED` as needed.
+After changing frontend environment variables on Vercel or Netlify, trigger a
+new frontend build.

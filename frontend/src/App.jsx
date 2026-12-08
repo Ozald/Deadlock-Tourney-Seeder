@@ -1,8 +1,8 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import Register from '../pages/Register.jsx'
-import Home from '../pages/Home.jsx'
-import Queue from '../pages/Queue.jsx'
-import Manager from '../pages/Manager.jsx'
+import Register from './pages/Register.jsx'
+import Home from './pages/Home.jsx'
+import Queue from './pages/Queue.jsx'
+import Manager from './pages/Manager.jsx'
 
 function App() {
   return (

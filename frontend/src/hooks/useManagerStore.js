@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../src/supabaseClient';
+import { API_BASE_URL } from '../services/api';
+import { supabase } from '../services/supabaseClient';
 
-const MATCH_GENERATION_URL = 'https://7ezegvpsd34npvs6r7v7crkbne0psley.lambda-url.us-east-1.on.aws/generate_match';
-const MANUAL_PLAYER_URL = 'https://7ezegvpsd34npvs6r7v7crkbne0psley.lambda-url.us-east-1.on.aws/manager/player-profile';
+const MATCH_GENERATION_URL = `${API_BASE_URL}/generate_match`;
+const MANUAL_PLAYER_URL = `${API_BASE_URL}/manager/player-profile`;
 
 const ActiveModal = Object.freeze({
     NONE: 'none',

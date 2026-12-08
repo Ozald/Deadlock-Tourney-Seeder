@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { supabase } from '../src/supabaseClient'
+import { supabase } from '../services/supabaseClient'
 import PlayerCard from '../components/PlayerCard';
 
 const PINNED_QUEUE_CARD_COUNT = 12;

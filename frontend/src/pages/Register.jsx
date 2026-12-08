@@ -1,10 +1,13 @@
 
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { API_BASE_URL } from '../services/api';
+
+const registrationEnabled = import.meta.env.VITE_REGISTRATION_ENABLED?.trim().toLowerCase() !== 'false';
 
 const handleSteamLogin = () => {
-  const returnToUrl = encodeURIComponent('https://7ezegvpsd34npvs6r7v7crkbne0psley.lambda-url.us-east-1.on.aws/auth/callback')
-  const realmUrl = encodeURIComponent(`https://7ezegvpsd34npvs6r7v7crkbne0psley.lambda-url.us-east-1.on.aws`)
+  const returnToUrl = encodeURIComponent(`${API_BASE_URL}/auth/callback`)
+  const realmUrl = encodeURIComponent(API_BASE_URL)
 
   const steamOpenIdUrl =
     `https://steamcommunity.com/openid/login?` +
@@ -32,6 +35,15 @@ function Register() {
     setLoginStatus(success)
     setSteamID(id)
   }, [searchParams])
+
+  if (!registrationEnabled) {
+    return (
+      <main>
+        <h1>Registration unavailable</h1>
+        <p>Registration is currently disabled.</p>
+      </main>
+    )
+  }
 
   return (
     <div>

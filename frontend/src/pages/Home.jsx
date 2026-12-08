@@ -1,4 +1,4 @@
-import vyperTrue from '../../assets/vyper_true.png'
+import vyperTrue from '../assets/vyper_true.png'
 
 function Home() {
   return (

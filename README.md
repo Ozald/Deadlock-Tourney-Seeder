@@ -38,7 +38,13 @@ Do not commit `.env` or share your API key. Without a key, or if the profile req
 
 ### Configure browser API access
 
-The backend allows requests from `http://localhost:5173` by default. When hosting the frontend elsewhere, set the backend's `FRONTEND_ORIGINS` environment variable to the frontend origin, such as `https://tournament.example.com`. Multiple origins can be comma-separated.
+The backend allows requests from `http://localhost:5173` by default. When hosting the frontend elsewhere, set the backend's `FRONTEND_ORIGINS` environment variable to the frontend origin, such as `https://tournament.example.com`. Multiple origins can be comma-separated. Set `FRONTEND_URL` to the public frontend origin as well so Steam registration redirects return to the hosted site.
+
+The frontend reads `VITE_API_BASE_URL` to select the backend API origin. It defaults to the current AWS Lambda URL; set it when deploying a different backend. Vite embeds `VITE_` variables in the browser bundle, so never put backend secrets in them.
+
+### Enable or disable registration
+
+Registration is enabled by default. To disable it, set `REGISTRATION_ENABLED=false` in the backend environment and `VITE_REGISTRATION_ENABLED=false` in the frontend environment, then restart/rebuild the respective services. The frontend setting hides registration, while the backend setting rejects direct requests to the Steam callback. Set both to `true` or remove them to re-enable registration.
 
 ### Start both services on Windows
 
