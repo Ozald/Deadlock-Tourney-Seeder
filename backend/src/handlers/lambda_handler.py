@@ -4,7 +4,6 @@ import os
 import datetime
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from mangum import Mangum
 
@@ -15,17 +14,7 @@ import backend.src.core.statlocker_handler as statlocker
 from supabase import create_client, Client
 
 app = FastAPI(title="Deadlock Tourney Seeder API")
-frontend_origins = [
-    origin.strip().rstrip("/")
-    for origin in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
-    if origin.strip()
-]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=frontend_origins,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
-)
+DEFAULT_FRONTEND_URL = "https://deadlock-tourney-seeder.vercel.app"
 
 
 def registration_is_enabled() -> bool:
@@ -51,8 +40,8 @@ def steam_callback(request: Request):
     params["openid.mode"] = "check_authentication"
     response = requests.post("https://steamcommunity.com/openid/login", data=params)
     frontend_url = (
-        os.getenv("FRONTEND_URL", "http://localhost:5173").strip().rstrip("/")
-        or "http://localhost:5173"
+        os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip().rstrip("/")
+        or DEFAULT_FRONTEND_URL
     )
 
     if "is_valid:true" in response.text:
@@ -84,18 +73,23 @@ def steam_callback(request: Request):
     failed_url = f"{frontend_url}/register?success=false"
     return RedirectResponse(url=failed_url, status_code=302)
 
-@app.post("/manager/player-profile")
-def get_manager_player_profile(data: dict, request: Request):
+
+def require_manager_access(
+    request: Request,
+    action: str,
+    configuration_error: str,
+    forbidden_error: str,
+) -> None:
     authorization = request.headers.get("authorization", "")
     scheme, _, access_token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not access_token:
-        raise HTTPException(status_code=401, detail="Sign in as the manager to add a player.")
+        raise HTTPException(status_code=401, detail=f"Sign in as the manager to {action}.")
 
     supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.getenv("SUPABASE_KEY", "")
     manager_user_id = os.getenv("MANAGER_USER_ID", "")
     if not supabase_url or not supabase_key or not manager_user_id:
-        raise HTTPException(status_code=500, detail="Manager player lookup is not configured.")
+        raise HTTPException(status_code=500, detail=configuration_error)
 
     try:
         auth_response = requests.get(
@@ -125,7 +119,17 @@ def get_manager_player_profile(data: dict, request: Request):
     if not isinstance(authenticated_user_id, str):
         raise HTTPException(status_code=502, detail="Supabase returned an invalid user response.")
     if authenticated_user_id.lower() != manager_user_id.lower():
-        raise HTTPException(status_code=403, detail="Only the configured manager can add players.")
+        raise HTTPException(status_code=403, detail=forbidden_error)
+
+
+@app.post("/manager/player-profile")
+def get_manager_player_profile(data: dict, request: Request):
+    require_manager_access(
+        request,
+        "add a player",
+        "Manager player lookup is not configured.",
+        "Only the configured manager can add players.",
+    )
 
     raw_account_id = data.get("account_id")
     if isinstance(raw_account_id, bool) or not isinstance(raw_account_id, (str, int)):
@@ -151,7 +155,14 @@ def get_manager_player_profile(data: dict, request: Request):
     return {"status": "success", "data": player}
 
 @app.post("/generate_match")
-def generate_match(data: dict):
+def generate_match(data: dict, request: Request):
+    require_manager_access(
+        request,
+        "generate a match",
+        "Manager match generation is not configured.",
+        "Only the configured manager can generate matches.",
+    )
+
     player_list = data.get("player_list")
     if not isinstance(player_list, list):
         raise HTTPException(

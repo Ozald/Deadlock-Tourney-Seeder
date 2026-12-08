@@ -38,7 +38,7 @@ Do not commit `.env` or share your API key. Without a key, or if the profile req
 
 ### Configure browser API access
 
-The backend allows requests from `http://localhost:5173` by default. When hosting the frontend elsewhere, set the backend's `FRONTEND_ORIGINS` environment variable to the frontend origin, such as `https://tournament.example.com`. Multiple origins can be comma-separated. Set `FRONTEND_URL` to the public frontend origin as well so Steam registration redirects return to the hosted site.
+Configure CORS on the Lambda Function URL in **Configuration → Function URL → Edit**. Allow the frontend's exact origin, `GET` and `POST` methods, and the `Authorization` and `Content-Type` headers. Include `http://localhost:5173` as an allowed origin if you need local browser development. The backend redirects to `https://deadlock-tourney-seeder.vercel.app` by default after Steam registration. Set the Lambda `FRONTEND_URL` environment variable to override it; use `http://localhost:5173` for local testing.
 
 The frontend reads `VITE_API_BASE_URL` to select the backend API origin. It defaults to the current AWS Lambda URL; set it when deploying a different backend. Vite embeds `VITE_` variables in the browser bundle, so never put backend secrets in them.
 
@@ -79,13 +79,13 @@ Open the Vite URL shown in the terminal (usually `http://localhost:5173`). The R
 
 ## API
 
-The FastAPI backend exposes `GET /` as a health check and `POST /seed` for team generation. The frontend sends a JSON body containing `player_list`. Each player needs a `name` and either a `steamID` or a manual `rank` and `subrank`, for example:
+The FastAPI backend exposes `GET /` as a health check, `GET /auth/callback` for Steam registration, `POST /manager/player-profile` for manager-only player lookup, and `POST /generate_match` for manager-only team generation. Both manager endpoints require the signed-in manager's Supabase bearer token. Match generation accepts a JSON body containing `player_list`; each player must include a numeric `weighted_mmr`, for example:
 
 ```json
 {
   "player_list": [
-    {"name": "Player One", "steamID": "76561198000000000"},
-    {"name": "Player Two", "rank": "Seeker", "subrank": "III"}
+    {"username": "Player One", "weighted_mmr": 1200},
+    {"username": "Player Two", "weighted_mmr": 1250}
   ]
 }
 ```

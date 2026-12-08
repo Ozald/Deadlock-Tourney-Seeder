@@ -314,9 +314,20 @@ export function useManagerStore() {
             const playerList = availablePlayers.slice(0, match.selectedPlayerCount);
             updateMatch('state', MatchGenerationState.REQUESTING);
 
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError) {
+                throw sessionError;
+            }
+            if (!sessionData.session) {
+                throw new Error('Sign in before generating a match.');
+            }
+
             const response = await fetch(MATCH_GENERATION_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${sessionData.session.access_token}`,
+                },
                 body: JSON.stringify({ player_list: playerList }),
             });
             updateMatch('state', MatchGenerationState.GENERATING);

@@ -46,9 +46,11 @@ Deploy this directory as a Vite static site with `npm run build` and `dist` as
 the output directory. Both Netlify (`public/_redirects`) and Vercel
 (`vercel.json`) SPA fallbacks are included for React Router routes.
 
-The FastAPI backend must be deployed separately. Set its `FRONTEND_URL` to the
-public frontend origin and `FRONTEND_ORIGINS` to the allowed browser origin(s),
-comma-separated. Also configure the backend's `SUPABASE_URL`, `SUPABASE_KEY`,
-`STATLOCKER_API_KEY`, `MANAGER_USER_ID`, and `REGISTRATION_ENABLED` as needed.
-After changing frontend environment variables on Vercel or Netlify, trigger a
-new frontend build.
+The FastAPI backend must be deployed separately. Configure CORS on its Lambda
+Function URL to allow the exact frontend origin, `GET` and `POST` methods, and
+the `Authorization` and `Content-Type` headers. Steam registration redirects
+to `https://deadlock-tourney-seeder.vercel.app` by default. Set the Lambda
+`FRONTEND_URL` environment variable to override that destination. Also configure the backend's
+`SUPABASE_URL`, `SUPABASE_KEY`, `STATLOCKER_API_KEY`, `MANAGER_USER_ID`, and
+`REGISTRATION_ENABLED` as needed. After changing frontend environment
+variables on Vercel or Netlify, trigger a new frontend build.
