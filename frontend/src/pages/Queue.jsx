@@ -1,10 +1,12 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient'
 import PlayerCard from '../components/PlayerCard';
 
 const PINNED_QUEUE_CARD_COUNT = 12;
 const QUEUE_TOP_PLAYER_HIGHLIGHT_COUNT = 12;
 const QUEUE_SCROLL_SPEED_DEVICE_PIXELS_PER_SECOND = 24;
+const QUEUE_REFRESH_MS = 10_000;
 
 function Queue() {
     const [players, setPlayers] = useState([])
@@ -13,6 +15,8 @@ function Queue() {
     const [scrollViewportHeight, setScrollViewportHeight] = useState(0)
     const [scrollDistance, setScrollDistance] = useState(0)
     const [scrollDurationSeconds, setScrollDurationSeconds] = useState(24)
+    const [searchParams, setSearchParams] = useSearchParams()
+    const isDisplayMode = searchParams.get('display') === 'true'
     const pinnedQueueRef = useRef(null)
     const scrollViewportRef = useRef(null)
     const scrollSequenceRef = useRef(null)
@@ -40,10 +44,24 @@ function Queue() {
         )),
         [players]
     )
+    function toggleDisplayMode() {
+        setSearchParams(isDisplayMode ? {} : { display: 'true' })
+    }
 
     useEffect(() => {
         async function fetchPlayer() {
             try {
+                if (import.meta.env.DEV && import.meta.env.VITE_MOCK_QUEUE === 'true') {
+                    setPlayers(Array.from({ length: 20 }, (_, i) => ({
+                        account_id: i,
+                        username: `Player${i + 1}`,
+                        rank: 'Oracle',
+                        subrank: 3,
+                        times_played: i % 3,
+                        login_at: new Date().toISOString(),
+                    })))
+                    return
+                }
                 const { data, error } = await supabase
                     .from('player_queue')
                     .select('*')
@@ -63,6 +81,9 @@ function Queue() {
         }
 
         fetchPlayer();
+        const intervalId = setInterval(fetchPlayer, QUEUE_REFRESH_MS);
+
+        return () => clearInterval(intervalId);
     }, [])
 
     useLayoutEffect(() => {
@@ -108,7 +129,7 @@ function Queue() {
             cancelAnimationFrame(scrollStateFrame);
             window.removeEventListener('resize', handleWindowResize);
         };
-    }, [players.length])
+    }, [players.length, isDisplayMode])
 
     if (loading) {
         return (
@@ -119,8 +140,26 @@ function Queue() {
     }
 
     return (
-        <main className="queue-page">
-            <h1>Player Queue</h1>
+                <main className={isDisplayMode ? 'queue-page is-display-mode' : 'queue-page'}>
+                <header className="queue-header">
+                <div>
+                    <p className="dl-eyebrow">Tournament Queue</p>
+                    <h1>Player Queue</h1>
+                </div>
+                <div className="queue-header-actions">
+                    <p className="queue-count">
+                        <span className="queue-count-number">{players.length}</span>
+                        {players.length === 1 ? ' player' : ' players'} waiting
+                    </p>
+                    <button
+                        type="button"
+                        className="dl-button dl-button-secondary queue-display-toggle"
+                        onClick={toggleDisplayMode}
+                    >
+                        {isDisplayMode ? 'Exit display mode' : 'Display mode'}
+                    </button>
+                </div>
+            </header>
             {players.length === 0 ? (
                 <p className="queue-empty">The queue is currently empty.</p>
             ) : (
@@ -157,6 +196,7 @@ function Queue() {
                 </>
             )}
         </main>
+        
     )
 }
 
