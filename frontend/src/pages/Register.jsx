@@ -155,7 +155,7 @@ const [searchParams, setSearchParams] = useSearchParams()
   return (
     <main className="register-page">
       <section className="dl-panel register-card">
-        <h1>Join the FIU Deadlock Queue!</h1>
+        <h1>Join the Deadlock Queue!</h1>
         <p className="register-intro">
           Sign in with Steam so we can look up your rank and add you to the queue.
         </p>

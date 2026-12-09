@@ -4,6 +4,7 @@ import { supabase } from '../services/supabaseClient';
 
 const MATCH_GENERATION_URL = `${API_BASE_URL}/generate_match`;
 const MANUAL_PLAYER_URL = `${API_BASE_URL}/manager/player-profile`;
+const MOCK_MANAGER = import.meta.env.DEV && import.meta.env.VITE_MOCK_MANAGER === 'true';
 
 const ActiveModal = Object.freeze({
     NONE: 'none',
@@ -77,6 +78,11 @@ export function useManagerStore() {
 
         // Session restoration
     useEffect(() => {
+        if (MOCK_MANAGER) {
+            updateAuth('session', { user: { id: 'mock-manager', email: 'organizer@example.com' } });
+            updateAuth('state', AuthState.IDLE);
+            return;
+        }
         // 'isMounted' is true when a component is first added
         let isMounted = true;
 
@@ -132,6 +138,19 @@ export function useManagerStore() {
             updateQueue('errorMessage', '');
 
             try {
+                if (MOCK_MANAGER) {
+                    if (!cancelled) {
+                        updateQueue('players', Array.from({ length: 14 }, (_, i) => ({
+                            account_id: i,
+                            username: `Player${i + 1}`,
+                            rank: 'Oracle',
+                            subrank: 3,
+                            times_played: i % 3,
+                            login_at: new Date().toISOString(),
+                        })));
+                    }
+                    return;
+                }
                 const { data, error } = await supabase
                     .from('player_queue')
                     .select('*')
@@ -312,6 +331,26 @@ export function useManagerStore() {
 
         try {
             const playerList = availablePlayers.slice(0, match.selectedPlayerCount);
+            if (MOCK_MANAGER) {
+                const withMmr = playerList.map((player, i) => ({
+                    ...player,
+                    tier_name: player.rank,
+                    weighted_mmr: 900 + ((i * 137) % 400) + 0.37,
+                }));
+                const team_A = withMmr.filter((_, i) => i % 2 === 0);
+                const team_B = withMmr.filter((_, i) => i % 2 === 1);
+                const total = (team) => team.reduce((sum, player) => sum + player.weighted_mmr, 0);
+
+                updateMatch('generatedMatch', {
+                    team_A,
+                    team_B,
+                    total_mmr_A: total(team_A),
+                    total_mmr_B: total(team_B),
+                    diff: Math.abs(total(team_A) - total(team_B)),
+                });
+                updateMatch('state', MatchGenerationState.GENERATED);
+                return;
+            }
             updateMatch('state', MatchGenerationState.REQUESTING);
 
             const { data: sessionData, error: sessionError } = await supabase.auth.getSession();

@@ -5,14 +5,11 @@ function Navbar() {
     const location = useLocation()
     const [searchParams] = useSearchParams()
     const isDisplayMode = location.pathname === '/queue' && searchParams.get('display') === 'true'
-    if (isDisplayMode) {
-    return null
-  }
   return (
-    <header className="site-nav">
+        <header className={isDisplayMode ? 'site-nav is-display-hidden' : 'site-nav'}>
       <Link to="/" className="site-nav-logo" aria-label="Tourney Seeder home">
         <img src={deadlockLogo} alt="" className="site-nav-logo-mark" />
-        <span className="site-nav-logo-text">FIU Tourney Seeder</span>
+        <span className="site-nav-logo-text">Deadlock Tourney Seeder</span>
       </Link>
 
       <nav aria-label="Main">
