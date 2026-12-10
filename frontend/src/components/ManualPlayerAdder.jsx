@@ -6,11 +6,12 @@ function ManualPlayerAdder({ isOpen, onClose, inputPlayer, onInputPlayerChange, 
             isOpen={isOpen}
             onClose={onClose}
         >
-            <h2>Add a player by Steam ID</h2>
-            <form onSubmit={onSubmit}>
-                <label>
-                    Steam account ID (SteamID32)
+                        <h2>Add a Player</h2>
+            <form className="dl-form" onSubmit={onSubmit}>
+                <label className="dl-field">
+                    <span className="dl-field-label">Steam account ID (SteamID32)</span>
                     <input
+                        className="dl-input"
                         type="text"
                         inputMode="numeric"
                         autoComplete="off"
@@ -20,17 +21,18 @@ function ManualPlayerAdder({ isOpen, onClose, inputPlayer, onInputPlayerChange, 
                         onChange={(event) => onInputPlayerChange('accountIdInput', event.target.value)}
                         aria-describedby="account-id-help"
                         required
+                        autoFocus
                     />
                 </label>
-                <p id="account-id-help">
+                <p id="account-id-help" className="dl-field-help">
                     Enter the player's numeric 32-bit account ID, not their SteamID64.
-                    This is equivalent to their friend code.
+                    This is the same as their friend code.
                 </p>
-                <button type="submit" disabled={inputPlayer.isAddingPlayer}>
+                <button type="submit" className="dl-button" disabled={inputPlayer.isAddingPlayer}>
                     {inputPlayer.isAddingPlayer ? 'Adding player...' : 'Add player'}
                 </button>
             </form>
-            {inputPlayer.errorMessage && <p role="alert">{inputPlayer.errorMessage}</p>}
+            {inputPlayer.errorMessage && <p role="alert" className="dl-error">{inputPlayer.errorMessage}</p>}
         </Modal>
     )
 }
