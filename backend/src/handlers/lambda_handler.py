@@ -9,7 +9,7 @@ from mangum import Mangum
 
 # import backend.src.core.legacy.statlocker_seeder as seeder
 import backend.src.core.match_generator as match_gen
-import backend.src.core.statlocker_handler as statlocker
+import backend.src.core.rank_estimator as rank_estimator
 
 from supabase import create_client, Client
 
@@ -54,7 +54,7 @@ def steam_callback(request: Request):
                 STEAM_BASE_ID = 76561197960265728
                 account_id = steam_id - STEAM_BASE_ID
 
-            player = statlocker.find_player_with_id(account_id)
+            player = rank_estimator.find_player_with_id(account_id)
 
             if player is None:
                 return {"message" : f"Could not find player with {account_id}."}
@@ -143,7 +143,7 @@ def get_manager_player_profile(data: dict, request: Request):
     if not 1 <= account_id <= 4294967295:
         raise HTTPException(status_code=422, detail="'account_id' must be between 1 and 4294967295.")
 
-    player = statlocker.find_player_with_id(account_id)
+    player = rank_estimator.find_player_with_id(account_id)
     if player is None:
         raise HTTPException(
             status_code=422,

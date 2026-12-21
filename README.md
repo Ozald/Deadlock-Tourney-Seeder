@@ -91,3 +91,10 @@ The FastAPI backend exposes `GET /` as a health check, `GET /auth/callback` for 
 ```
 
 The response contains `status: "success"` and `data` with `team_A` and `team_B`.
+
+When a player registers or is added by the manager, the backend uses their
+Deadlock ranked rank when available. Otherwise, it marks players with fewer
+than 50 lifetime matches as Unranked or averages available rank baselines from
+up to 15 casual matches, preferring Valve's lobby average and using the
+Statlocker profile rank when a match has no Valve average. The resulting rank
+updates the player's rank and MMR fields before they are added to the queue.
