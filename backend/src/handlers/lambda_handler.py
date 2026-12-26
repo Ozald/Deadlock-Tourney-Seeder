@@ -79,7 +79,11 @@ async def steam_callback(request: Request):
             player["times_played"] = 0
 
             try:
-                supabase.table("player_queue").insert(player).execute()
+                supabase.table("player_queue").upsert(
+                    player,
+                    on_conflict="account_id",
+                    ignore_duplicates=True,
+                ).execute()
             except Exception as e:
                 return {"error": str(e)}, 500
 
