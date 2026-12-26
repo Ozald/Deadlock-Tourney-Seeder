@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import os
 import sys
 from pathlib import Path
@@ -50,7 +51,7 @@ def get_players(client):
             break
 
 
-def main():
+async def main():
     parser = argparse.ArgumentParser(
         description="Recalculate player ranks in the Supabase player_queue table."
     )
@@ -73,7 +74,7 @@ def main():
             skipped += 1
             continue
 
-        updated_player = rank_estimator.find_player_with_id(account_id)
+        updated_player = await rank_estimator.find_player_with_id(account_id)
         if updated_player is None:
             print(f"Skipping account_id {account_id}: rank lookup returned no player.")
             skipped += 1
@@ -105,4 +106,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
