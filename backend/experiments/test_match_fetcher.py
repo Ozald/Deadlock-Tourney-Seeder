@@ -6,7 +6,7 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import backend.src.core.statlocker_handler as sth
+import backend.src.core.legacy.statlocker_handler as sth
 
 RANK_DIVISIONS_PER_TIER = 6
 MIN_LIFETIME_GAMES_FOR_ESTIMATE = 50

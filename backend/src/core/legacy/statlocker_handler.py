@@ -45,7 +45,7 @@ ROMAN_NUMERALS = {
 UNRANKED_RAW_MMR = RANK_MMR_MAPPING["Acolyte"] + (5 * 500)
 
 URL = "https://statlocker.gg/api/public/profile/"
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 
 def _get_statlocker_api_key():
     api_key = os.getenv("STATLOCKER_API_KEY", "").strip()

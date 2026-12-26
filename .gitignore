@@ -221,3 +221,7 @@ __marimo__/
 
 #Mac files
 .DS_Store
+
+# AWS Lambda Builds
+lambda_build/
+lambda_function.zip

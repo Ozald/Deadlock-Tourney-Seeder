@@ -46,6 +46,24 @@ The frontend reads `VITE_API_BASE_URL` to select the backend API origin. It defa
 
 Registration is enabled by default. To disable it, set `REGISTRATION_ENABLED=false` in the backend environment and `VITE_REGISTRATION_ENABLED=false` in the frontend environment, then restart/rebuild the respective services. The frontend setting hides registration, while the backend setting rejects direct requests to the Steam callback. Set both to `true` or remove them to re-enable registration.
 
+### Build the AWS Lambda ZIP
+
+From the repository root, run the PowerShell packaging script:
+
+```powershell
+.\scripts\Build-LambdaZip.ps1
+```
+
+If PowerShell blocks the script, run it with a process-scoped execution policy:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-LambdaZip.ps1
+```
+
+The script installs the dependencies from `requirements-lambda.txt` for Python 3.13 on Linux x86_64, copies the backend handler and core modules, and creates `lambda_function.zip` in the repository root. The full `requirements.txt` remains for local development, including Streamlit. The script needs Python with pip and an internet connection to download dependencies.
+
+Each run clears and recreates the `lambda_build` directory and overwrites the existing `lambda_function.zip`. Configure the Lambda runtime as **Python 3.13**, architecture **x86_64**, and handler **`lambda_handler.handler`**. Check the generated ZIP size before direct upload; AWS's direct upload limit is 50 MB.
+
 ### Start both services on Windows
 
 Run `start_app.bat` from the repository root. It uses Python from the `py -3.13` launcher or `python` command if available; otherwise, it downloads and installs the official Python 3.13 installer for the current user. It creates the project virtual environment if needed, installs the Python requirements, checks that npm is available, installs the React frontend dependencies if needed, then opens the backend and frontend in separate windows. Any path changes apply only to the launcher and its child windows.

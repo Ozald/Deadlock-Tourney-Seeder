@@ -31,18 +31,30 @@ def steam_callback(request: Request):
     if not registration_is_enabled():
         raise HTTPException(status_code=403, detail="Registration is currently disabled.")
 
+    frontend_url = (
+        os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip().rstrip("/")
+        or DEFAULT_FRONTEND_URL
+    )
+    
     url: str = os.getenv("SUPABASE_URL", "")
     key: str = os.getenv("SUPABASE_KEY", "")
+    if not url or not key:
+        failed_url = f"{frontend_url}/register?success=false"
+        return RedirectResponse(url=failed_url, status_code=302)
     supabase: Client = create_client(url, key)
 
     params = dict(request.query_params)
 
     params["openid.mode"] = "check_authentication"
-    response = requests.post("https://steamcommunity.com/openid/login", data=params)
-    frontend_url = (
-        os.getenv("FRONTEND_URL", DEFAULT_FRONTEND_URL).strip().rstrip("/")
-        or DEFAULT_FRONTEND_URL
-    )
+    try:
+        response = requests.post(
+            "https://steamcommunity.com/openid/login",
+            data=params,
+            timeout=10,
+        )
+    except requests.RequestException:
+        failed_url = f"{frontend_url}/register?success=false"
+        return RedirectResponse(url=failed_url, status_code=302)
 
     if "is_valid:true" in response.text:
         claimed_id = params.get("openid.claimed_id", "")
@@ -50,9 +62,12 @@ def steam_callback(request: Request):
         if match:
             steam_id = int(match.group(1))
 
-            if steam_id:
-                STEAM_BASE_ID = 76561197960265728
-                account_id = steam_id - STEAM_BASE_ID
+            STEAM_BASE_ID = 76561197960265728
+            account_id = steam_id - STEAM_BASE_ID
+
+            if not 1 <= account_id <= 4294967295:
+                failed_url = f"{frontend_url}/register?success=false"
+                return RedirectResponse(url=failed_url, status_code=302)
 
             player = rank_estimator.find_player_with_id(account_id)
 
