@@ -3,6 +3,9 @@ from pathlib import Path
 import os
 import math
 
+import asyncio
+import httpx
+
 RANK_MMR_MAPPING = {
     "Initiate" : 1000,
     "Seeker" : 8000,
@@ -68,7 +71,7 @@ def get_statlocker_api_key():
             return value.strip().strip("\"'")
 
 
-def find_player_with_id(account_id):
+async def find_player_with_id(account_id):
     if isinstance(account_id, bool) or not isinstance(account_id, (str, int)):
         return None
 
@@ -85,7 +88,7 @@ def find_player_with_id(account_id):
 
     # Use casual matches as a predictive fallback if no rank is depicted
     if not player_rank or player_rank == "Unranked":
-        estimated_rank = __estimate_player_rank(account_id)
+        estimated_rank = await __estimate_player_rank(account_id)
         if estimated_rank:
             player_rank, player_division = estimated_rank
 
@@ -198,12 +201,14 @@ def __fetch_player_rank(account_id):
         return "Unranked", "I"
 
 
-def __estimate_player_rank(account_id):
+async def __estimate_player_rank(account_id):
     matches = __fetch_match_history(account_id)
     if not matches:
         return None
 
-    match_averages = __fetch_match_averages(matches)
+    async with httpx.AsyncClient(timeout=15) as client:
+        match_averages = await __fetch_match_averages(matches, client)
+
     if not match_averages:
         return None
 
@@ -258,26 +263,26 @@ def __fetch_match_history(account_id):
         return None
 
 
-def __fetch_match_averages(match_id_list):
+async def __fetch_match_averages(match_id_list, client):
     STATLOCKER_API_URL = "https://statlocker.gg/api/public/match/"
     api_key = get_statlocker_api_key()
+    semaphore = asyncio.Semaphore(5)
 
-    match_averages = []
-
-    for match in match_id_list:
-        try:
-            response = requests.get(
-                STATLOCKER_API_URL + str(match),
-                headers={"X-API-Key": api_key},
-                timeout=15,
-            )
-            response.raise_for_status()
-            match_data = response.json()
-            if not isinstance(match_data, dict):
-                continue
-        except (requests.RequestException, ValueError) as error:
-            print(error)
-            continue
+    async def fetch_one(match_id):
+        async with semaphore:
+            try:
+                response = await client.get(
+                    STATLOCKER_API_URL + str(match_id),
+                    headers={"X-API-Key": api_key},
+                    timeout=15,
+                )
+                response.raise_for_status()
+                match_data = response.json()
+                if not isinstance(match_data, dict):
+                    return None
+            except (httpx.HTTPError, ValueError) as error:
+                print(error)
+                return None
 
         rank_values = [
             value
@@ -298,25 +303,34 @@ def __fetch_match_averages(match_id_list):
             and value % 10 in ROMAN_NUMERALS
         ]
         if not valid_rank_values:
-            continue
+            return None
 
         average_rank = sum(valid_rank_values) / len(valid_rank_values)
-        average_rank = int(round(average_rank))
+        valid_rank_badges = (
+            tier * 10 + division
+            for tier in RANK_TIER_MAPPING
+            for division in ROMAN_NUMERALS
+        )
+        average_rank = min(
+            valid_rank_badges,
+            key=lambda rank: (abs(rank - average_rank), -rank),
+        )
+
         tier = average_rank // 10
         division = average_rank % 10
         if tier not in RANK_TIER_MAPPING or division not in ROMAN_NUMERALS:
-            continue
+            return None
 
-        match_averages.append(average_rank)
-        print(
-            "Match average:",
-            RANK_TIER_MAPPING[tier],
-            ROMAN_NUMERALS[division],
-        )
+        print("Match average:", RANK_TIER_MAPPING[tier], ROMAN_NUMERALS[division])
+        return average_rank
 
-    return match_averages
+    results = await asyncio.gather(
+        *(fetch_one(match) for match in match_id_list)
+    )
+
+    return [result for result in results if result is not None]
 
 ################################## TESTING PURPOSES ONLY #####################################
 
 if __name__ == "__main__":
-    find_player_with_id("79281396")
+    asyncio.run(find_player_with_id("1131753594"))

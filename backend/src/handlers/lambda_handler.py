@@ -12,6 +12,7 @@ import backend.src.core.match_generator as match_gen
 import backend.src.core.rank_estimator as rank_estimator
 
 from supabase import create_client, Client
+from starlette.concurrency import run_in_threadpool
 
 app = FastAPI(title="Deadlock Tourney Seeder API")
 DEFAULT_FRONTEND_URL = "https://deadlock-tourney-seeder.vercel.app"
@@ -27,7 +28,7 @@ def read_root():
     return {"message": "Deadlock Tourney Seeder API connection success!"}
 
 @app.get("/auth/callback")
-def steam_callback(request: Request):
+async def steam_callback(request: Request):
     if not registration_is_enabled():
         raise HTTPException(status_code=403, detail="Registration is currently disabled.")
 
@@ -69,7 +70,7 @@ def steam_callback(request: Request):
                 failed_url = f"{frontend_url}/register?success=false"
                 return RedirectResponse(url=failed_url, status_code=302)
 
-            player = rank_estimator.find_player_with_id(account_id)
+            player = await rank_estimator.find_player_with_id(account_id)
 
             if player is None:
                 return {"message" : f"Could not find player with {account_id}."}
@@ -138,8 +139,9 @@ def require_manager_access(
 
 
 @app.post("/manager/player-profile")
-def get_manager_player_profile(data: dict, request: Request):
-    require_manager_access(
+async def get_manager_player_profile(data: dict, request: Request):
+    await run_in_threadpool(
+        require_manager_access,
         request,
         "add a player",
         "Manager player lookup is not configured.",
@@ -158,7 +160,7 @@ def get_manager_player_profile(data: dict, request: Request):
     if not 1 <= account_id <= 4294967295:
         raise HTTPException(status_code=422, detail="'account_id' must be between 1 and 4294967295.")
 
-    player = rank_estimator.find_player_with_id(account_id)
+    player = await rank_estimator.find_player_with_id(account_id)
     if player is None:
         raise HTTPException(
             status_code=422,
