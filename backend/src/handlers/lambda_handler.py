@@ -94,22 +94,16 @@ async def steam_callback(request: Request):
     return RedirectResponse(url=failed_url, status_code=302)
 
 
-def require_manager_access(
-    request: Request,
-    action: str,
-    configuration_error: str,
-    forbidden_error: str,
-) -> None:
+def require_authenticated_user(request: Request, action: str) -> None:
     authorization = request.headers.get("authorization", "")
     scheme, _, access_token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not access_token:
-        raise HTTPException(status_code=401, detail=f"Sign in as the manager to {action}.")
+        raise HTTPException(status_code=401, detail=f"Sign in to {action}.")
 
     supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.getenv("SUPABASE_KEY", "")
-    manager_user_id = os.getenv("MANAGER_USER_ID", "")
-    if not supabase_url or not supabase_key or not manager_user_id:
-        raise HTTPException(status_code=500, detail=configuration_error)
+    if not supabase_url or not supabase_key:
+        raise HTTPException(status_code=500, detail="Supabase authentication is not configured.")
 
     try:
         auth_response = requests.get(
@@ -138,18 +132,14 @@ def require_manager_access(
     authenticated_user_id = authenticated_user.get("id")
     if not isinstance(authenticated_user_id, str):
         raise HTTPException(status_code=502, detail="Supabase returned an invalid user response.")
-    if authenticated_user_id.lower() != manager_user_id.lower():
-        raise HTTPException(status_code=403, detail=forbidden_error)
 
 
 @app.post("/manager/player-profile")
 async def get_manager_player_profile(data: dict, request: Request):
     await run_in_threadpool(
-        require_manager_access,
+        require_authenticated_user,
         request,
         "add a player",
-        "Manager player lookup is not configured.",
-        "Only the configured manager can add players.",
     )
 
     raw_account_id = data.get("account_id")
@@ -177,11 +167,9 @@ async def get_manager_player_profile(data: dict, request: Request):
 
 @app.post("/generate_match")
 def generate_match(data: dict, request: Request):
-    require_manager_access(
+    require_authenticated_user(
         request,
         "generate a match",
-        "Manager match generation is not configured.",
-        "Only the configured manager can generate matches.",
     )
 
     player_list = data.get("player_list")

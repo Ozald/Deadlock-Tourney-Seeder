@@ -51,6 +51,6 @@ Function URL to allow the exact frontend origin, `GET` and `POST` methods, and
 the `Authorization` and `Content-Type` headers. Steam registration redirects
 to `https://deadlock-tourney-seeder.vercel.app` by default. Set the Lambda
 `FRONTEND_URL` environment variable to override that destination. Also configure the backend's
-`SUPABASE_URL`, `SUPABASE_KEY`, `STATLOCKER_API_KEY`, `MANAGER_USER_ID`, and
+`SUPABASE_URL`, `SUPABASE_KEY`, `STATLOCKER_API_KEY`, and
 `REGISTRATION_ENABLED` as needed. After changing frontend environment
 variables on Vercel or Netlify, trigger a new frontend build.
